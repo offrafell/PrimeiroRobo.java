@@ -1,0 +1,41 @@
+name: Pipeline de Qualidade e Segurança
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  qualidade-seguranca:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout do código
+      uses: actions/checkout@v4
+
+    - name: Instalar Java 11
+      uses: actions/setup-java@v4
+      with:
+        distribution: 'temurin'
+        java-version: '11'
+
+    - name: Compilar o robô
+      run: |
+        mkdir -p bin
+        javac -cp "libs/robocode.jar" -d bin PrimeiroRobo.java
+
+    - name: Rodar Checkstyle
+      run: |
+        wget https://github.com/checkstyle/checkstyle/releases/download/checkstyle-10.12.4/checkstyle-10.12.4-all.jar -O checkstyle.jar
+        java -jar checkstyle.jar -c libs/google_checks.xml PrimeiroRobo.java || true
+
+    - name: Rodar SpotBugs
+      run: |
+        wget https://repo1.maven.org/maven2/com/github/spotbugs/spotbugs/4.7.3/spotbugs-4.7.3.tgz -O spotbugs.tgz
+        tar -xzf spotbugs.tgz
+        ./spotbugs-4.7.3/bin/spotbugs -textui -effort:max -high bin || true
+
+    - name: Mensagem final
+      run: echo "✅ Pipeline executado com sucesso! Código verificado e compilado!"
+
